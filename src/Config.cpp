@@ -292,4 +292,57 @@ namespace dldt
         config.clientId = WideToUtf8(Trim(Utf8ToWide(config.clientId)));
         return config;
     }
+
+    ConfigWatcher::~ConfigWatcher()
+    {
+        Stop();
+    }
+
+    bool ConfigWatcher::Start()
+    {
+        Stop();
+        m_last = ReadStamp();
+        m_handle = FindFirstChangeNotificationW(ModuleDirectory().c_str(), FALSE,
+            FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE);
+        return m_handle != INVALID_HANDLE_VALUE;
+    }
+
+    void ConfigWatcher::Stop()
+    {
+        if (m_handle != INVALID_HANDLE_VALUE)
+        {
+            FindCloseChangeNotification(m_handle);
+            m_handle = INVALID_HANDLE_VALUE;
+        }
+    }
+
+    HANDLE ConfigWatcher::Handle() const
+    {
+        return m_handle == INVALID_HANDLE_VALUE ? nullptr : m_handle;
+    }
+
+    bool ConfigWatcher::CheckChanged()
+    {
+        // if re-arming fails just drop the handle, the service falls back to polling
+        if (m_handle != INVALID_HANDLE_VALUE && !FindNextChangeNotification(m_handle))
+            Stop();
+        Stamp now = ReadStamp();
+        if (now == m_last)
+            return false;
+        m_last = now;
+        return true;
+    }
+
+    ConfigWatcher::Stamp ConfigWatcher::ReadStamp()
+    {
+        Stamp stamp;
+        WIN32_FILE_ATTRIBUTE_DATA data{};
+        if (GetFileAttributesExW(ConfigPath().c_str(), GetFileExInfoStandard, &data))
+        {
+            stamp.exists = true;
+            stamp.writeTime = (static_cast<ULONGLONG>(data.ftLastWriteTime.dwHighDateTime) << 32) | data.ftLastWriteTime.dwLowDateTime;
+            stamp.size = (static_cast<ULONGLONG>(data.nFileSizeHigh) << 32) | data.nFileSizeLow;
+        }
+        return stamp;
+    }
 }

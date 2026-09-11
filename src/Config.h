@@ -51,4 +51,40 @@ namespace dldt
     // writes a default one with comments if its missing
     Config LoadConfig();
 
+    // watches the dll folder so ini edits apply without restarting the editor
+    class ConfigWatcher
+    {
+    public:
+        ConfigWatcher() = default;
+        ConfigWatcher(const ConfigWatcher&) = delete;
+        ConfigWatcher& operator=(const ConfigWatcher&) = delete;
+        ~ConfigWatcher();
+
+        bool Start();
+        void Stop();
+
+        // handle to wait on, nullptr if watching failed (then the service just polls)
+        HANDLE Handle() const;
+
+        // true only if the ini itself changed. the log lives in the same folder so we get
+        // woken up a lot for nothing, thats why it compares timestamp + size
+        bool CheckChanged();
+
+    private:
+        struct Stamp
+        {
+            bool exists = false;
+            ULONGLONG writeTime = 0;
+            ULONGLONG size = 0;
+            bool operator==(const Stamp& other) const
+            {
+                return exists == other.exists && writeTime == other.writeTime && size == other.size;
+            }
+        };
+
+        static Stamp ReadStamp();
+
+        HANDLE m_handle = INVALID_HANDLE_VALUE;
+        Stamp m_last;
+    };
 }
