@@ -75,7 +75,24 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\Config.cpp" />
+    <ClCompile Include="src\DiscordIpc.cpp" />
     <ClCompile Include="src\dllmain.cpp" />
+    <ClCompile Include="src\EditorMonitor.cpp" />
+    <ClCompile Include="src\Log.cpp" />
+    <ClCompile Include="src\Plugin.cpp" />
+    <ClCompile Include="src\RpcService.cpp" />
+    <ClCompile Include="src\Util.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Config.h" />
+    <ClInclude Include="src\DiscordIpc.h" />
+    <ClInclude Include="src\EditorMonitor.h" />
+    <ClInclude Include="src\Log.h" />
+    <ClInclude Include="src\Plugin.h" />
+    <ClInclude Include="src\RpcService.h" />
+    <ClInclude Include="src\Util.h" />
+    <ClInclude Include="src\Version.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
