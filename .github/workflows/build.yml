@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['[0-9]*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write # only needed to publish releases for version tags
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Check tag matches src/Version.h
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path src/Version.h -Pattern 'DLDT_VERSION_STRING\s+"([^"]+)"').Matches[0].Groups[1].Value
+          if ($version -ne "${{ github.ref_name }}") {
+            throw "Tag ${{ github.ref_name }} does not match DLDT_VERSION_STRING ($version) in src/Version.h"
+          }
+
+      # CI=true is set by GitHub Actions; the project then uses the runner's own toolset and SDK.
+      - name: Build Release x64
+        run: msbuild ChromeDiscordRpc.sln /m /p:Configuration=Release /p:Platform=x64
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: DiscordPresence
+          path: |
+            x64/Release/DiscordPresence.dll
+            x64/Release/DiscordPresence.pdb
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: x64/Release/DiscordPresence.dll
+          generate_release_notes: true
