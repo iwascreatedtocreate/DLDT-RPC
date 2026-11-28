@@ -37,6 +37,35 @@ The file is UTF-8, so any language works. **Changes are applied while the editor
 Texts longer than 128 bytes are shortened (Discord's limit).
 Problems are written to `ChromeDiscordRpc.log` next to the DLL (rotated at 1 MB). If Discord rejects something, for example an invalid `ClientId` or image key, the reason is in the log.
 
+## Exports
+| Function | Description |
+|---|---|
+| `ChromeDiscordRpc_UpdateNow()` | Re-read the INI and resend the presence (asynchronous) |
+| `ChromeDiscordRpc_StopNow()` | Clear the presence and stop the background thread |
+
+## Building
+Open `ChromeDiscordRpc.sln` in Visual Studio 18 (2026) with the **Desktop development with C++** workload (MSVC v145 and Windows SDK 10.0.26100.0), choose `Release | x64` and build. Output: `x64\Release\DiscordPresence.dll`.
+
+From a terminal:
+```powershell
+msbuild ChromeDiscordRpc.sln /m /p:Configuration=Release /p:Platform=x64
+```
+
+Every push is built by GitHub Actions. Pushing a tag such as `2.1` (it must match `DLDT_VERSION_STRING` in `src/Version.h`) publishes a release with the DLL attached.
+
+### Source layout
+| File | Responsibility |
+|---|---|
+| `src/dllmain.cpp` | DLL entry point and exports |
+| `src/Plugin.*` | Plugin object / vtable handed to the editor |
+| `src/RpcService.*` | Background thread: config reload, polling, presence updates |
+| `src/EditorMonitor.*` | Reads the editor window title and running processes |
+| `src/DiscordIpc.*` | Discord IPC protocol (handshake, READY, PING/PONG, errors, reconnect) |
+| `src/Config.*` | INI parsing (UTF-8 / UTF-16 / ANSI), defaults and change watching |
+| `src/Log.*` | UTF-8 log with levels and rotation |
+| `src/Util.*` | String and path helpers |
+| `src/Version.*` | Version number and Windows version resource |
+
 <hr>
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
